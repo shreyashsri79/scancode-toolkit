@@ -21,6 +21,7 @@ class GoModule(object):
     module = attr.ib(default=None)
     require = attr.ib(default=None)
     exclude = attr.ib(default=None)
+    indirect = attr.ib(default=False)
 
     def purl(self, include_version=True):
         version = None
@@ -51,14 +52,16 @@ parse_dep_link = re.compile(
 ).match
 
 
-def preprocess(line):
-    """
-    Return line string after removing commented portion and excess spaces.
-    """
-    if "//" in line:
-        line = line[:line.index('//')]
-    line = line.strip()
-    return line
+def split_comment(line):
+    """Return the directive text and the trailing comment, without its delimiter."""
+    directive, _, comment = line.partition('//')
+    return directive.strip(), comment
+
+
+def is_indirect(comment):
+    """Follow golang.org/x/mod/modfile's two recognized indirect marker forms."""
+    words = comment.split()
+    return words == ['indirect'] or (len(words) > 1 and words[0] == 'indirect;')
 
 
 def parse_gomod(location):
@@ -122,11 +125,11 @@ def parse_gomod(location):
     exclude = []
 
     for i, line in enumerate(lines):
-        line = preprocess(line)
+        line, comment = split_comment(line)
 
         if 'require' in line and '(' in line:
             for req in lines[i + 1:]:
-                req = preprocess(req)
+                req, req_comment = split_comment(req)
                 if ')' in req:
                     break
                 parsed_dep_link = parse_dep_link(req)
@@ -136,14 +139,15 @@ def parse_gomod(location):
                     require.append(GoModule(
                             namespace=namespace,
                             name=name,
-                            version=parsed_dep_link.group('version')
+                            version=parsed_dep_link.group('version'),
+                            indirect=is_indirect(req_comment),
                         )
                     )
             continue
 
         if 'exclude' in line and '(' in line:
             for exc in lines[i + 1:]:
-                exc = preprocess(exc)
+                exc, _ = split_comment(exc)
                 if ')' in exc:
                     break
                 parsed_dep_link = parse_dep_link(exc)
@@ -172,7 +176,8 @@ def parse_gomod(location):
             require.append(GoModule(
                     namespace=namespace,
                     name=name,
-                    version=parsed_module_name.group('version')
+                    version=parsed_module_name.group('version'),
+                    indirect=is_indirect(comment),
                 )
             )
             continue

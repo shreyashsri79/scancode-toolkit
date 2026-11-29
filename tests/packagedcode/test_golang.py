@@ -99,3 +99,27 @@ class TestGolang(PackageTester):
         expected_loc = self.get_test_loc('golang/gosum/sample6/output.expected.json')
         package = golang.GoSumHandler.parse(test_file)
         self.check_packages_data(package, expected_loc, regen=REGEN_TEST_FIXTURES)
+
+
+def test_go_mod_marks_only_indirect_requirements(tmp_path):
+    manifest = tmp_path / 'go.mod'
+    manifest.write_text(
+        'module example.com/app\n'
+        'require example.com/direct v1.0.0 // not indirect\n'
+        'require example.com/marked v1.1.0 // indirect\n'
+        'require (\n'
+        '    example.com/annotated v1.2.0 // indirect; pinned until migration\n'
+        '    example.com/unmarked v1.3.0 // indirect upgrade planned\n'
+        ')\n'
+        'exclude example.com/excluded v1.4.0 // indirect\n',
+        encoding='utf-8',
+    )
+
+    package, = golang.GoModHandler.parse(str(manifest), package_only=True)
+    assert [(dep.purl, dep.scope, dep.is_direct) for dep in package.dependencies] == [
+        ('pkg:golang/example.com/direct@v1.0.0', 'require', True),
+        ('pkg:golang/example.com/marked@v1.1.0', 'require', False),
+        ('pkg:golang/example.com/annotated@v1.2.0', 'require', False),
+        ('pkg:golang/example.com/unmarked@v1.3.0', 'require', True),
+        ('pkg:golang/example.com/excluded@v1.4.0', 'exclude', True),
+    ]

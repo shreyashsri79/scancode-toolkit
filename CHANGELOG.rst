@@ -4,6 +4,9 @@ Changelog
 Next release
 --------------
 
+- Mark Go module requirements annotated with ``// indirect`` as transitive
+  dependencies in package scan results.
+
 - Fix the optional ``licenses`` extra dependency typo to install
   ``licensedcode-data``.
   https://github.com/aboutcode-org/scancode-toolkit/pull/5056
