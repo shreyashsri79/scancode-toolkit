@@ -58,6 +58,47 @@ class TestConda(PackageTester):
         expected_loc = self.get_test_loc('conda/meta-yaml/abeona/meta.yaml-expected.json')
         self.check_packages_data(package, expected_loc, regen=REGEN_TEST_FIXTURES)
 
+    def test_parse_conda_meta_yaml_with_multiple_sources(self):
+        test_file = self.get_temp_file('yaml', file_name='meta')
+        with open(test_file, 'w') as recipe:
+            recipe.write(f"""
+package:
+  name: example
+  version: 1.0.0
+source:
+  - url: https://example.org/core.tar.gz
+    sha256: {'a' * 64}
+  - url: https://example.org/data.tar.gz
+    sha256: {'b' * 64}
+requirements:
+  run:
+    - zlib
+""")
+        package, = conda.CondaMetaYamlHandler.parse(test_file, package_only=True)
+        assert package.purl == 'pkg:conda/example@1.0.0'
+        assert [dep.purl for dep in package.dependencies] == ['pkg:conda/zlib']
+        assert package.download_url is None
+        assert package.sha256 is None
+        assert package.extra_data['sources'] == [
+            {'url': 'https://example.org/core.tar.gz', 'sha256': 'a' * 64},
+            {'url': 'https://example.org/data.tar.gz', 'sha256': 'b' * 64},
+        ]
+
+    def test_parse_conda_meta_yaml_with_one_source_in_a_list(self):
+        test_file = self.get_temp_file('yaml', file_name='meta')
+        with open(test_file, 'w') as recipe:
+            recipe.write(f"""
+package:
+  name: example
+  version: 1.0.0
+source:
+  - url: https://example.org/core.tar.gz
+    sha256: {'a' * 64}
+""")
+        package, = conda.CondaMetaYamlHandler.parse(test_file, package_only=True)
+        assert package.download_url == 'https://example.org/core.tar.gz'
+        assert package.sha256 == 'a' * 64
+
     def test_conda_meta_yaml_root_dir(self):
         test_path = 'requests-kerberos-0.8.0-py35_0.tar.bz2-extract/info/recipe.tar-extract/recipe/meta.yaml'
         test_dir = self.get_test_loc('conda/requests-kerberos-0.8.0-py35_0.tar.bz2-extract')
