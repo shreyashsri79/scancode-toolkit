@@ -4,6 +4,8 @@ Changelog
 Next release
 --------------
 
+- Preserve Dart ``pubspec.yaml`` dependency overrides in ``extra_data``.
+
 v33.0.0 - 2026-10-30
 ------------------------
 

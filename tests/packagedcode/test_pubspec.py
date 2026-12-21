@@ -17,6 +17,14 @@ from scancode_config import REGEN_TEST_FIXTURES
 test_data_dir = os.path.join(os.path.dirname(__file__), 'data')
 
 
+def test_pubspec_yaml_preserves_dependency_overrides(tmp_path):
+    manifest = tmp_path / 'pubspec.yaml'
+    manifest.write_text('name: example\ndependency_overrides:\n  foo: 1.2.3\n', encoding='utf-8')
+
+    package, = pubspec.DartPubspecYamlHandler.parse(manifest)
+    assert package.extra_data['dependency_overrides'] == {'foo': '1.2.3'}
+
+
 class TestPubspecDatadriven(PackageTester):
     test_data_dir = test_data_dir
 

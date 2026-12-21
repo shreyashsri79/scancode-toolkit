@@ -312,7 +312,7 @@ def build_package(pubspec_data, package_only=False):
 
     add_to_extra_if_present('issue_tracker')
     add_to_extra_if_present('documentation')
-    add_to_extra_if_present('dependencies_overrides')
+    add_to_extra_if_present('dependency_overrides')
     add_to_extra_if_present('executables')
     add_to_extra_if_present('publish_to')
 
