@@ -26,9 +26,12 @@ See https://github.com/shevek/jdiagnostics/blob/master/src/main/java/org/anarres
 def parse_manifest(location):
     """
     Return a Manifest parsed from the file at `location` or None if this
-    cannot be parsed.         """
-    with open(location) as manifest:
-        return parse_manifest_data(manifest.read())
+    cannot be parsed.
+    """
+    with open(location, 'rb') as manifest:
+        # JAR line wrapping can split a UTF-8 character between its bytes.
+        unfolded = re.sub(rb'(?:\r\n|\r|\n) ', b'', manifest.read())
+    return parse_manifest_data(unfolded.decode('utf-8'))
 
 
 def parse_manifest_data(manifest_content):

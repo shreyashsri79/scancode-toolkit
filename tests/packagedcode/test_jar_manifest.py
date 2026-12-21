@@ -68,6 +68,14 @@ class BaseParseManifestCase(testcase.FileBasedTesting):
 class TestMavenMisc(BaseParseManifestCase):
     test_data_dir = os.path.join(os.path.dirname(__file__), 'data')
 
+    def test_parse_manifest_with_utf8_character_split_across_lines(self):
+        test_file = self.get_temp_file('MANIFEST.MF')
+        with open(test_file, 'wb') as manifest:
+            manifest.write(b'Manifest-Version: 1.0\r\nImplementation-Title: Caf\xc3\r\n \xa9\r\n\r\n')
+
+        main_section = parse_manifest(test_file)[0]
+        assert main_section['Implementation-Title'] == 'Café'
+
 
 def relative_walk(dir_path):
     """

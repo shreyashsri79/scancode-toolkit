@@ -4,6 +4,9 @@ Changelog
 Next release
 --------------
 
+- Fix a ``UnicodeDecodeError`` when parsing a JAR ``MANIFEST.MF`` where a UTF-8
+  character is split across continuation lines.
+
 v33.0.0 - 2026-10-30
 ------------------------
 
