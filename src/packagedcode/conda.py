@@ -436,10 +436,24 @@ class CondaMetaYamlHandler(CondaBaseHandler):
         package_name = package_element.get('name')
         package_version = package_element.get('version')
 
-        # FIXME: source is source, not download
-        source = metayaml.get('source') or {}
-        download_url = source.get('url')
-        sha256 = source.get('sha256')
+        extra_data = {}
+        sources = metayaml.get('source')
+        if not isinstance(sources, list):
+            sources = [sources]
+        sources = [source for source in sources if isinstance(source, dict)]
+
+        download_url = None
+        sha256 = None
+        if len(sources) == 1:
+            download_url = sources[0].get('url')
+            sha256 = sources[0].get('sha256')
+        elif sources:
+            # Keep each archive paired with its own checksum.
+            extra_data['sources'] = [
+                dict(url=source['url'], sha256=source.get('sha256'))
+                for source in sources
+                if source.get('url')
+            ]
 
         about = metayaml.get('about') or {}
         homepage_url = about.get('home')
@@ -448,7 +462,6 @@ class CondaMetaYamlHandler(CondaBaseHandler):
         vcs_url = about.get('dev_url')
 
         dependencies = []
-        extra_data = {}
         requirements = metayaml.get('requirements') or {}
         for scope, reqs in requirements.items():
             # requirements format is like:
