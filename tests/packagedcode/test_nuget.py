@@ -9,6 +9,8 @@
 
 import os
 
+import pytest
+
 from packagedcode import nuget
 from packages_test_utils import PackageTester
 from scancode_config import REGEN_TEST_FIXTURES
@@ -72,3 +74,33 @@ class TestNuget(PackageTester):
     def test_package_lock_json_is_package_data_file(self):
         test_file = self.get_test_loc('nuget/packages.lock.json')
         assert nuget.NugetPackagesLockHandler.is_datafile(test_file)
+
+
+@pytest.mark.parametrize('fallback_group, expected_fallback', [
+    ('<group><dependency id="Common" version="1.0" /></group>', [('pkg:nuget/Common', '1.0', {})]),
+    ('<group />', []),
+])
+def test_parse_nuspec_with_fallback_dependency_group(tmp_path, fallback_group, expected_fallback):
+    manifest = tmp_path / 'Example.nuspec'
+    manifest.write_text(f"""
+        <package>
+          <metadata>
+            <id>Example</id>
+            <version>1.0.0</version>
+            <authors>Example</authors>
+            <description>Example package</description>
+            <dependencies>
+              {fallback_group}
+              <group targetFramework="net8.0">
+                <dependency id="Specific" version="2.0" />
+              </group>
+            </dependencies>
+          </metadata>
+        </package>
+    """, encoding='utf-8')
+
+    package, = nuget.NugetNuspecHandler.parse(manifest, package_only=True)
+    dependencies = [(d.purl, d.extracted_requirement, d.extra_data) for d in package.dependencies]
+    assert dependencies == expected_fallback + [
+        ('pkg:nuget/Specific', '2.0', {'framework': 'net8.0'}),
+    ]
