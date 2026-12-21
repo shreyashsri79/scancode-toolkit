@@ -4,6 +4,8 @@ Changelog
 Next release
 --------------
 
+- Fix a crash when parsing NuGet ``.nuspec`` fallback dependency groups.
+
 v33.0.0 - 2026-10-30
 ------------------------
 

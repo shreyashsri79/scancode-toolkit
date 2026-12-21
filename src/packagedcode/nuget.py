@@ -39,7 +39,11 @@ def get_dependencies(nuspec):
                 groups = [groups]
 
             for group in groups:
-                extra_data = dict(framework=group['@targetFramework'])
+                if not group:
+                    continue
+                # NuGet fallback groups omit targetFramework.
+                framework = group.get('@targetFramework')
+                extra_data = dict(framework=framework) if framework else {}
                 deps = group.get('dependency') or []
                 yield from _get_dep_packs(deps, extra_data)
         else:
