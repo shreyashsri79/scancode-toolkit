@@ -124,7 +124,7 @@ def parse_gomod(location):
     for i, line in enumerate(lines):
         line = preprocess(line)
 
-        if 'require' in line and '(' in line:
+        if re.fullmatch(r'require\s*\(', line):
             for req in lines[i + 1:]:
                 req = preprocess(req)
                 if ')' in req:
@@ -141,7 +141,7 @@ def parse_gomod(location):
                     )
             continue
 
-        if 'exclude' in line and '(' in line:
+        if re.fullmatch(r'exclude\s*\(', line):
             for exc in lines[i + 1:]:
                 exc = preprocess(exc)
                 if ')' in exc:
@@ -159,16 +159,19 @@ def parse_gomod(location):
             continue
 
         parsed_module_name = parse_module(line)
-        if parsed_module_name:
-            ns_name = parsed_module_name.group('ns_name')
-            namespace, _, name = ns_name.rpartition('/')
+        if not parsed_module_name:
+            continue
 
-        if 'module' in line:
+        directive = parsed_module_name.group('type')
+        ns_name = parsed_module_name.group('ns_name')
+        namespace, _, name = ns_name.rpartition('/')
+
+        if directive == 'module':
             gomods.namespace = namespace
             gomods.name = name
             continue
 
-        if 'require' in line:
+        if directive == 'require':
             require.append(GoModule(
                     namespace=namespace,
                     name=name,
@@ -177,7 +180,7 @@ def parse_gomod(location):
             )
             continue
 
-        if 'exclude' in line:
+        if directive == 'exclude':
             exclude.append(GoModule(
                     namespace=namespace,
                     name=name,

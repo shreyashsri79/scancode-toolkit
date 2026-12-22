@@ -4,6 +4,8 @@ Changelog
 Next release
 --------------
 
+- Keep the correct Go module and dependencies when paths contain directive names in ``go.mod``.
+
 v33.0.0 - 2026-10-30
 ------------------------
 
