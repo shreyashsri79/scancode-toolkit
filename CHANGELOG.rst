@@ -4,6 +4,8 @@ Changelog
 Next release
 --------------
 
+- Fall back to ``package_type`` or ``buck`` when ``upstream_type`` is empty in ``METADATA.bzl``.
+
 v33.0.0 - 2026-10-30
 ------------------------
 

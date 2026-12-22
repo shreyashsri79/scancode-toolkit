@@ -377,13 +377,11 @@ class BuckMetadataBzlHandler(BaseStarlarkManifestHandler):
 
         # TODO: Create function that determines package type from download URL,
         # then create a package of that package type from the metadata info
-        
-        if 'upstream_type' in metadata_fields:
-            package_type = metadata_fields['upstream_type']
-        elif 'package_type' in metadata_fields:
-            package_type = metadata_fields['package_type']
-        else:
-            package_type = cls.default_package_type
+        package_type = (
+            metadata_fields.get('upstream_type')
+            or metadata_fields.get('package_type')
+            or cls.default_package_type
+        )
 
         if 'licenses' in metadata_fields:
             extracted_license_statement = metadata_fields['licenses']
