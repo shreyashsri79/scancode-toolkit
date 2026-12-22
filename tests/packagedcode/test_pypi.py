@@ -384,9 +384,11 @@ class TestPoetryHandler(PackageTester):
 
     def test_parse_pyproject_toml_poetry_connexion(self):
         test_file = self.get_test_loc('pypi/pyproject-toml/poetry/connexion/pyproject.toml')
-        package = pypi.PoetryPyprojectTomlHandler.parse(test_file)
+        package, = pypi.PoetryPyprojectTomlHandler.parse(test_file)
+        # The last docs dependency, sphinxemoji, must not replace the project name.
+        assert package.name == 'connexion'
         expected_loc = self.get_test_loc('pypi/pyproject-toml/poetry/connexion-pyproject.toml-expected.json')
-        self.check_packages_data(package, expected_loc, regen=REGEN_TEST_FIXTURES)
+        self.check_packages_data([package], expected_loc, regen=REGEN_TEST_FIXTURES)
 
     def test_is_poetry_lock(self):
         test_file = self.get_test_loc('pypi/poetry/univers/poetry.lock')
