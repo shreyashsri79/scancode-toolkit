@@ -24,6 +24,25 @@ class TestGolang(PackageTester):
         test_file = self.get_test_loc('golang/gomod/kingpin/go.mod')
         assert golang.GoModHandler.is_datafile(test_file)
 
+    def test_parse_gomod_with_module_in_dependency_path(self):
+        test_file = self.get_temp_file(file_name='go', extension='mod')
+        with open(test_file, 'w') as manifest:
+            manifest.write(
+                'module example.com/cache\n'
+                'require github.com/gomodule/redigo v1.9.2\n'
+                'exclude (\n'
+                '    github.com/gomodule/redigo v1.8.8\n'
+                ')\n'
+            )
+
+        package, = golang.GoModHandler.parse(test_file, package_only=True)
+
+        assert package.purl == 'pkg:golang/example.com/cache'
+        assert [(dep.scope, dep.purl) for dep in package.dependencies] == [
+            ('require', 'pkg:golang/github.com/gomodule/redigo@v1.9.2'),
+            ('exclude', 'pkg:golang/github.com/gomodule/redigo@v1.8.8'),
+        ]
+
     def test_parse_gomod_kingpin(self):
         test_file = self.get_test_loc('golang/gomod/kingpin/go.mod')
         expected_loc = self.get_test_loc('golang/gomod/kingpin/output.expected.json')
