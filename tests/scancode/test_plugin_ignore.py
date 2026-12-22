@@ -10,6 +10,8 @@
 from os.path import dirname
 from os.path import join
 
+import pytest
+
 from commoncode.testcase import FileDrivenTesting
 from commoncode.fileset import is_included
 from scancode.cli_test_utils import run_scan_click
@@ -112,6 +114,39 @@ class TestPluginIgnoreFiles(FileDrivenTesting):
         test_dir = self.extract_test_tar('plugin_ignore/user.tgz')
         ignore = ['test']
         Codebase(location=test_dir, max_in_memory=1, ignores=ignore)
+
+
+@pytest.mark.parametrize('pattern', ['build/*', 'project/build/*'])
+def test_ignore_paths_relative_to_scan_root(tmp_path, pattern):
+    root = tmp_path / 'project'
+    (root / 'build' / '_deps').mkdir(parents=True)
+    (root / 'build' / '_deps' / 'file').touch()
+    (root / 'build' / 'Makefile').touch()
+    (root / 'src' / 'build').mkdir(parents=True)
+    (root / 'src' / 'build' / 'keep.txt').touch()
+
+    result_file = str(tmp_path / 'result.json')
+    run_scan_click(['--ignore', pattern, str(root), '--json', result_file])
+    paths = [entry['path'] for entry in load_json_result(result_file)['files']]
+    assert paths == [
+        'project',
+        'project/build',
+        'project/src',
+        'project/src/build',
+        'project/src/build/keep.txt',
+    ]
+
+
+def test_ignore_dot_directories_under_hidden_parent(tmp_path):
+    root = tmp_path / '.cache' / 'project'
+    (root / '.venv').mkdir(parents=True)
+    (root / '.venv' / 'file').touch()
+    (root / 'keep.txt').touch()
+
+    result_file = str(tmp_path / 'result.json')
+    run_scan_click(['--ignore', '.*', str(root), '--json', result_file])
+    paths = [entry['path'] for entry in load_json_result(result_file)['files']]
+    assert paths == ['project', 'project/keep.txt']
 
 
 class TestScanPluginIgnoreFiles(FileDrivenTesting):
