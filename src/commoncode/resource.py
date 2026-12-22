@@ -595,8 +595,26 @@ class Codebase:
                 f"ERROR: cannot populate codebase: {_error}\n{traceback.format_exc()}"
             )
 
-        # ignore creating resources based on path patterns
-        skip_ignored = partial(is_ignored, excludes=ignores)
+        absolute_ignores = []
+        relative_ignores = {}
+        for pattern in ignores:
+            if os.path.isabs(pattern):
+                absolute_ignores.append(pattern)
+            else:
+                relative_ignores[pattern] = 'User ignore: Supplied by --ignore'
+
+        def skip_ignored(location):
+            if is_ignored(location, excludes=absolute_ignores):
+                return True
+            if not relative_ignores:
+                return False
+
+            # Match scan paths with and without the root name, never its ancestors.
+            path = Resource.build_path(root.location, location)
+            if not is_included(path, excludes=relative_ignores):
+                return True
+            relative_path = strip_first_path_segment(path)
+            return bool(relative_path) and not is_included(relative_path, excludes=relative_ignores)
 
         if TRACE_DEEP:
             logger_debug(f"parents_by_loc: {parents_by_loc}, ignores: {ignores}, includes: {includes}")

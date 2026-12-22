@@ -4,6 +4,8 @@ Changelog
 Next release
 --------------
 
+- Match relative ``--ignore`` patterns against scan paths with or without the root directory name.
+
 v33.0.0 - 2026-10-30
 ------------------------
 
