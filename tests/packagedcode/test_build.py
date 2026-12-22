@@ -105,6 +105,21 @@ class TestBuild(PackageTester):
         expected_packages = [models.PackageData.from_data(package_data=package_data, package_only=True)]
         compare_package_results(expected_packages, result_packages)
     
+    def test_MetadataBzl_parse_with_empty_upstream_type(self):
+        test_file = self.get_temp_file(file_name='METADATA', extension='.bzl')
+        for fields, expected_purl in [
+            (dict(package_type='pypi'), 'pkg:pypi/example'),
+            (dict(package_type=''), 'pkg:buck/example'),
+            ({}, 'pkg:buck/example'),
+        ]:
+            with self.subTest(fields=fields):
+                metadata = dict(name='example', upstream_type='', **fields)
+                with open(test_file, 'w') as f:
+                    f.write(f'METADATA = {metadata!r}')
+
+                package, = build.BuckMetadataBzlHandler.parse(test_file, package_only=True)
+                assert package.purl == expected_purl
+
     def test_MetadataBzl_parse_with_package_url(self):
         test_file = self.get_test_loc('metadatabzl/with-package-url/METADATA.bzl')
         result_packages = build.BuckMetadataBzlHandler.parse(test_file, package_only=True)
