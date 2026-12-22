@@ -693,10 +693,10 @@ class PoetryPyprojectTomlHandler(BasePoetryPythonLayout):
         dependencies.extend(parsed_deps)
 
         for group_name, group_deps in poetry_data.get("group", {}).items():
-            for name, requirement in group_deps.get("dependencies", {}).items():
+            for dep_name, requirement in group_deps.get("dependencies", {}).items():
                 purl = PackageURL(
                     type=cls.default_package_type,
-                    name=name,
+                    name=dep_name,
                 )
                 dependency = models.DependentPackage(
                     purl=purl.to_string(),

@@ -4,6 +4,8 @@ Changelog
 Next release
 --------------
 
+- Preserve the Poetry project name and PURL when parsing dependency groups in ``pyproject.toml``.
+
 v33.0.0 - 2026-10-30
 ------------------------
 
